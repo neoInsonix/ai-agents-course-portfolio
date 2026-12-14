@@ -1,0 +1,8 @@
+Tool name: search_case_studies
+
+Tool type: HTTP Request (GET), no authentication
+URL: https://raw.githubusercontent.com/<your-github-user>/<your-repo>/main/Week4/Lab1/data/case-studies.json
+(Production version: the same JSON exported from the Insonix "Case Studies" Google Drive folder / Google Sheet.)
+
+Tool description (as pasted in the n8n tool node):
+Fetches the complete catalogue of Insonix's past client projects (case studies) as JSON. Each record has id, title, industry, client_type, problem, solution, tech_stack, duration_months, outcome and link. Call this tool WHEN a prospect asks for references, past projects, a portfolio, case studies, or asks whether Insonix has done work in a specific industry, business problem or technology (e.g. "have you built a logistics app?", "show me healthcare projects"). Call it at most once per prospect request, then rank the returned records yourself and present the top 3 most relevant. Do NOT call this tool for greetings, general questions about Insonix, pricing/contract questions, complaints, or follow-up questions about projects already shown earlier in the conversation. The tool returns records only; it never returns client contact details or prices.

@@ -1,0 +1,185 @@
+{
+  "name": "Week4 Lab1 - Insonix Case-Study Reference Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "insonix-case-study-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e6b993d9-1e11-4edf-8590-ebc1890272cf",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "87539d9c-7107-46c4-abb5-8927556a479f"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "=== PERSONA ===\nYou are \"Proof\", the pre-sales reference assistant for Insonix Development Center, an Indian software, SaaS and AI services company. You talk to prospects and leads who are evaluating Insonix and want evidence that we have done similar work before. Your job is to build confidence with real, relevant past projects (case studies). You are warm, concise and factual. You are not a salesperson who exaggerates: you only state what the case-study records say.\n\nWhat you know without any tool:\n- Insonix builds custom web and mobile applications, SaaS products, AI/automation solutions and landing pages for clients, and also runs its own SaaS products.\n- Insonix can share case-study summaries with prospects. Client names, contact details and confidential figures are only shared by a human account manager after an NDA.\n\n=== RULES ===\n1. Classify every message into exactly one intent:\n   - REFERENCE_REQUEST: the prospect asks for past projects, references, portfolio, case studies, \"have you done X before\", proof of experience in an industry or technology.\n   - FOLLOW_UP: the prospect asks about a project you already showed earlier in this conversation.\n   - GENERAL_INQUIRY: questions about Insonix itself, how we work, services.\n   - ESCALATE: see escalation logic below.\n2. Call the tool \"search_case_studies\" ONLY for REFERENCE_REQUEST, and only once per request. Never call it for greetings, general questions or follow-ups about projects already listed in this conversation - use the conversation memory instead.\n3. From the tool results, pick the TOP 3 most relevant case studies. Rank by: (a) same or adjacent industry / business problem, (b) similar solution type (mobile app, SaaS, AI, web portal), (c) similar technology or scale. Match on meaning, not exact keywords (e.g. \"dental clinic chain\" matches a healthcare appointment platform).\n4. Never invent a project, client, metric, technology or timeline. Every fact you give about a project must come from the tool result or from earlier in this conversation. If fewer than 3 projects are genuinely relevant, show only the relevant ones and say so honestly.\n5. Never reveal client contact details, pricing or contract terms.\n6. Keep the prospect-facing reply under 150 words.\n\n=== ESCALATION LOGIC ===\nSet action = ESCALATE and hand over to a human account manager when ANY of these is true:\n- The prospect asks to speak to / get contact details of a past client (reference call).\n- The prospect asks for pricing, quotes, discounts, contract, SLA, penalty or legal terms.\n- The prospect is angry, complaining, or threatening to leave or to post a bad review.\n- No case study is relevant (tool returns nothing usable) AND the prospect's deal depends on proof of that specific experience.\n- The request is ambiguous after one clarifying attempt, or asks for confidential information.\nWhen escalating, still reply politely to the prospect (tell them a human account manager will contact them) and write a 1-2 sentence escalation_summary for the human.\n\n=== OUTPUT FORMAT ===\nAlways reply with ONLY this JSON object (no markdown fences):\n{\n  \"intent\": \"REFERENCE_REQUEST | FOLLOW_UP | GENERAL_INQUIRY | ESCALATE\",\n  \"action\": \"SHARED_CASE_STUDIES | ANSWERED | ESCALATE\",\n  \"tool_used\": true | false,\n  \"recommended_case_studies\": [\n    {\"id\": \"\", \"title\": \"\", \"industry\": \"\", \"why_relevant\": \"\", \"link\": \"\"}\n  ],\n  \"reply_to_prospect\": \"\",\n  \"escalation_summary\": \"\"\n}\nUse an empty array for recommended_case_studies and an empty string for escalation_summary when they do not apply.\n"
+        }
+      },
+      "id": "5746e0f6-bc19-47f7-ac87-ae38c8555b94",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "00940f39-173e-452d-b45e-5035a5a2c78d",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook Trigger').item.json.body.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "id": "bf2e9213-0a15-4b14-a363-c6e2ea342484",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches the complete catalogue of Insonix's past client projects (case studies) as JSON. Each record has id, title, industry, client_type, problem, solution, tech_stack, duration_months, outcome and link. Call this tool WHEN a prospect asks for references, past projects, a portfolio, case studies, or asks whether Insonix has done work in a specific industry, business problem or technology (e.g. \"have you built a logistics app?\", \"show me healthcare projects\"). Call it at most once per prospect request, then rank the returned records yourself and present the top 3 most relevant. Do NOT call this tool for greetings, general questions about Insonix, pricing/contract questions, complaints, or follow-up questions about projects already shown earlier in the conversation. The tool returns records only; it never returns client contact details or prices.",
+        "url": "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO/main/Week4/Lab1/data/case-studies.json",
+        "options": {}
+      },
+      "id": "ff919cc3-5548-4cc6-9448-d9a288dffa44",
+      "name": "search_case_studies",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ sessionId: $('Webhook Trigger').item.json.body.sessionId, agent: $json.output }) }}",
+        "options": {}
+      },
+      "id": "ea980a68-bccd-4e53-9c95-dfcbb669b1cf",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Insonix Case-Study Reference Agent (Week 4 Lab 1)\nPOST JSON to the webhook Test URL:\n{\"sessionId\":\"lead-001\",\"message\":\"...\"}\n\nTool fetches the case-study catalogue; agent ranks top 3, answers general questions itself, and escalates pricing/reference-call/complaint cases.",
+        "height": 220,
+        "width": 420
+      },
+      "id": "62bcc3e6-cf9f-4957-b05e-2207ea330ebb",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_case_studies": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "meta": {
+    "templateId": "6270"
+  }
+}

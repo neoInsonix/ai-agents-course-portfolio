@@ -1,7 +1,7 @@
 Tool name: search_case_studies
 
 Tool type: HTTP Request (GET), no authentication
-URL: https://raw.githubusercontent.com/<your-github-user>/<your-repo>/main/Week4/Lab1/data/case-studies.json
+URL: https://raw.githubusercontent.com/insonix-team/ai-agents-course-portfolio/main/Week4/Lab1/data/case-studies.json
 (Production version: the same JSON exported from the Insonix "Case Studies" Google Drive folder / Google Sheet.)
 
 Tool description (as pasted in the n8n tool node):
